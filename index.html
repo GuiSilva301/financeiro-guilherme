@@ -92,7 +92,7 @@ fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;di
 <div class="mes" id="mesbox"><button data-a="mes" data-v="-1" aria-label="Mês anterior">‹</button><b id="mesl"></b><button data-a="mes" data-v="1" aria-label="Próximo mês">›</button></div>
 <button class="olho" id="olho" data-a="olho" aria-label="Esconder valores" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="pri" data-a="novo">Novo lançamento</button></div></header>
 <nav id="nav" hidden aria-label="Seções"><div class="w"></div></nav>
-<main class="w"><p id="aviso" class="mut" role="status">Carregando seus dados…</p><form id="login" hidden><h2 style="font-size:30px">Controle financeiro</h2><label>E-mail<input id="lg-email" type="email" autocomplete="username"></label><label>Senha<input id="lg-senha" type="password" autocomplete="current-password"></label><p id="lg-err" class="sm" role="alert"></p><button class="pri">Entrar</button><button type="button" data-a="google">Entrar com Google</button><button type="button" class="lnk" data-a="esqueci">Esqueci a senha</button></form><div id="view"></div></main>
+<main class="w"><p id="aviso" class="mut" role="status">Carregando seus dados…</p><form id="login" hidden><h2 style="font-size:30px">Controle financeiro</h2><label>E-mail<input id="lg-email" type="email" autocomplete="username"></label><label>Senha<input id="lg-senha" type="password" autocomplete="current-password"></label><p id="lg-err" class="sm" role="alert"></p><button class="pri">Entrar</button><button type="button" id="lg-google" data-a="google" hidden>Entrar com Google</button><button type="button" class="lnk" data-a="esqueci">Esqueci a senha</button></form><div id="view"></div></main>
 <div id="tip" hidden></div><div id="toast" role="status" hidden></div>
 
 <dialog id="dl" aria-labelledby="dlt"><form id="fl" novalidate autocomplete="off">
@@ -129,7 +129,7 @@ import{getAuth,connectAuthEmulator,onAuthStateChanged,signInWithEmailAndPassword
 import{initializeFirestore,connectFirestoreEmulator,persistentLocalCache,persistentMultipleTabManager,CACHE_SIZE_UNLIMITED,collection,doc,query,where,onSnapshot,getDoc,getDocs,getDocsFromCache,setDoc,writeBatch,serverTimestamp,Timestamp,waitForPendingWrites,terminate,clearIndexedDbPersistence}from'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let oculto=false;try{oculto=localStorage.olho=='1'}catch{}
+let oculto=false;try{oculto=localStorage['fin-olho']=='1'}catch{}
 const BR=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}),RV=c=>BR.format((c||0)/100),R=c=>oculto?'R$ ••••':RV(c),rs=c=>`<span class="num">${esc(R(c))}</span>`;
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),hoje=()=>iso(new Date());
 const addM=(m,n)=>{const[y,k]=m.split('-').map(Number),t=y*12+k-1+n;return Math.floor(t/12)+'-'+p2(t%12+1)};
@@ -288,7 +288,7 @@ async function comecar(e){e.preventDefault();const b={bancos:{},cartoes:{},cats:
  const bt=e.target.querySelector('.pri');bt.disabled=true;try{await grava('base',b);scrollTo(0,0)}catch(x){bt.disabled=false;$('s-err').textContent='Não foi possível salvar. Confira a conexão e tente de novo.'}}
 
 /* ---------- formulário de lançamento ---------- */
-let ed=null,anexos=[],novosA=[],pagoMan=false;const cfg=(()=>{try{return JSON.parse(localStorage.cf||'{}')}catch{return{}}})(),lembra=o=>{Object.assign(cfg,o);try{localStorage.cf=JSON.stringify(cfg)}catch{}};
+let ed=null,anexos=[],novosA=[],pagoMan=false;const cfg=(()=>{try{return JSON.parse(localStorage['fin-cf']||'{}')}catch{return{}}})(),lembra=o=>{Object.assign(cfg,o);try{localStorage['fin-cf']=JSON.stringify(cfg)}catch{}};
 const opts=(xs,s)=>xs.map(x=>`<option value="${esc(x.id)}" ${x.id==s?'selected':''}>${esc(x.nome)}</option>`).join('');
 const pRow=(p={})=>{const i=document.querySelectorAll('.pr').length;return`<div class="pr"><input class="pn" id="p-n${nid()}" list="pessoas" placeholder="Nome" aria-label="Nome da pessoa" value="${esc(p.nome||'')}"><input class="pv" id="p-v${nid()}" inputmode="decimal" placeholder="0,00" aria-label="Valor que deve" value="${inp(p.valor)}"><button type="button" data-a="delp" aria-label="Remover pessoa">×</button></div>`};
 const leP=()=>[...document.querySelectorAll('.pr')].map(r=>({nome:r.querySelector('.pn').value.trim(),valor:parse(r.querySelector('.pv').value)}));
@@ -369,7 +369,7 @@ const A={mes:v=>{mes=addM(mes,+v);render()},novo:()=>abre({tipo:view=='faturas'?
  recebi:k=>{const p=acha(k);abre({tipo:'recebimento',pessoa:p.nome,valor:p.saldo})},perdoar:k=>{const p=acha(k);abre({tipo:'perdao',pessoa:p.nome,valor:p.saldo})},paguei:()=>{abre({tipo:'cartao',pessoas:[{}]})},
  cobrar:async k=>{const p=acha(k),t=`Oi, ${p.nome}! Ficou pendente comigo:\n`+p.itens.filter(i=>i.falta).map(i=>`- ${titulo(i.l)} (${dN(i.l.data)}): ${RV(i.falta)}`).join('\n')+`\nTotal: ${RV(p.saldo)}`;try{await navigator.clipboard.writeText(t);toast('Mensagem copiada, é só colar no WhatsApp')}catch{toast('O navegador não deixou copiar.')}},
  addp:()=>{$('prs').insertAdjacentHTML('beforeend',pRow());$('prs').lastElementChild.firstElementChild.focus();atual()},delp:(v,b)=>{b.closest('.pr').remove();atual()},
- olho:()=>{oculto=!oculto;try{localStorage.olho=oculto?'1':''}catch{}if(view=='lancamentos')listar();render()},vera:verA,tiraa:v=>{(v[0]=='v'?anexos:novosA).splice(+v.slice(1),1);desA()},
+ olho:()=>{oculto=!oculto;try{localStorage['fin-olho']=oculto?'1':''}catch{}if(view=='lancamentos')listar();render()},vera:verA,tiraa:v=>{(v[0]=='v'?anexos:novosA).splice(+v.slice(1),1);desA()},
  baixa:v=>{const l=L.find(x=>x.id==v),H=hoje();gravaL([{...l,pago:true,data:l.data>H?H:l.data}]).then(()=>toast('Marcado como '+(l.tipo=='entrada'?'recebido':'pago'),()=>gravaL([l])),falhou)},
  verfat:(v,b)=>{selC=v;selF=b.dataset.m;vai('faturas')},pagav:(v,b)=>{selC=v;A.pagar(b.dataset.m)},google:entraG,esqueci,sair,bkp:()=>baixa(URL.createObjectURL(new Blob([foto()],{type:'application/json'})),`backup-financeiro-${hoje()}.json`),restdia:restDia,restok:restaurar,restnao:()=>{rest=null;render()},
  tudo:()=>reparte(0),igual:()=>reparte(1),mais:()=>{lim+=300;listar()},csv:baixar};
@@ -414,7 +414,7 @@ async function entra(e){e.preventDefault();$('lg-err').textContent='';try{await 
 async function entraG(){$('lg-err').textContent='';try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(x){erroL(x)}}
 async function esqueci(){const m=$('lg-email').value.trim();if(!m)return erroL({code:'auth/invalid-email'});try{await sendPasswordResetEmail(auth,m);$('lg-err').textContent='Se houver uma conta com esse e-mail, a mensagem para trocar a senha chega em instantes.'}catch(x){erroL(x)}}
 async function sair(){if(pend&&!await Promise.race([waitForPendingWrites(db).then(()=>1),new Promise(r=>setTimeout(r,4000))]))return toast('Há lançamentos que ainda não foram enviados. Conecte à internet antes de sair.');
- try{paraTudo();await signOut(auth);await terminate(db);await clearIndexedDbPersistence(db)}catch{}try{localStorage.removeItem('sinc')}catch{}location.reload()}
+ try{paraTudo();await signOut(auth);await terminate(db);await clearIndexedDbPersistence(db)}catch{}try{localStorage.removeItem('fin-sinc')}catch{}location.reload()}
 
 /* ---------- sincronização ----------
    Na primeira vez lê tudo. Depois usa a cópia do aparelho e pede ao servidor só o que mudou,
@@ -422,8 +422,8 @@ async function sair(){if(pend&&!await Promise.race([waitForPendingWrites(db).the
 let servidor=false,completa=false,okBase=false,okL=false,pend=false,pB=false,pL=false,uns=[],tm;
 const M=new Map(),paraTudo=()=>{uid='';uns.forEach(f=>f());uns=[];clearTimeout(tm);clearTimeout(agT)};
 let uid='';let vez=0;const vigia=()=>{const v=++vez;pL=true;waitForPendingWrites(db).then(()=>{if(v==vez){pL=false;if(uid)mudou()}},()=>{})};
-const lerSinc=u=>{try{const j=JSON.parse(localStorage.sinc||'');return j.u==u+C.projectId?j:null}catch{return null}};
-function mudou(){const u=uid;servidor=okBase&&okL;pronto=servidor||!!(completa&&base);pend=pB||pL;if(servidor){erro='';clearTimeout(tm);try{localStorage.sinc=JSON.stringify({u:u+C.projectId,n:M.size})}catch{}}
+const lerSinc=u=>{try{const j=JSON.parse(localStorage['fin-sinc']||'');return j.u==u+C.projectId?j:null}catch{return null}};
+function mudou(){const u=uid;servidor=okBase&&okL;pronto=servidor||!!(completa&&base);pend=pB||pL;if(servidor){erro='';clearTimeout(tm);try{localStorage['fin-sinc']=JSON.stringify({u:u+C.projectId,n:M.size})}catch{}}
  if(pronto&&!servidor)erro='';$('sinc').textContent=!navigator.onLine?'· sem internet, guardando no aparelho':pend?'· enviando…':'';L=[...M.values()].filter(l=>!l.apagado);render();if(servidor){backupDiario();publicaAgenda()}}
 function negou(e){paraTudo();pronto=false;const m=e.code=='permission-denied'?'Esta conta não tem acesso ao banco. Entre com a conta autorizada nas regras do Firestore.':'A conexão com os dados parou. Recarregue a página.';base=null;$('view').innerHTML='';$('topo').hidden=$('nav').hidden=true;$('aviso').hidden=false;$('aviso').innerHTML=esc(m)+' <button data-a="sair">Trocar de conta</button>'}
 async function conecta(user){const u=uid=user.uid;tm=setTimeout(()=>{if(servidor)return;erro=pronto?'':'Está demorando para carregar seus dados. Continuo tentando, e nada será gravado até carregar.';$('aviso').textContent=erro;$('aviso').hidden=!erro},10000);
@@ -436,10 +436,10 @@ async function conecta(user){const u=uid=user.uid;tm=setTimeout(()=>{if(servidor
 /* ---------- início ---------- */
 {const v=location.hash.slice(1);if(ABAS.some(a=>a[0]==v))view=v}
 if(!C.apiKey||!C.projectId){$('aviso').textContent='Falta colocar a configuração do Firebase no arquivo config.js.'}
-else{const app=initializeApp(C);auth=getAuth(app);auth.languageCode='pt-BR';db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager(),cacheSizeBytes:CACHE_SIZE_UNLIMITED})});
+else{const app=initializeApp(C);$('lg-google').hidden=!C.google;auth=getAuth(app);auth.languageCode='pt-BR';db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager(),cacheSizeBytes:CACHE_SIZE_UNLIMITED})});
  if(C.emulador){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
  onAuthStateChanged(auth,u=>{$('login').hidden=!!u;$('aviso').hidden=!u;if(u){$('aviso').textContent='Carregando seus dados…';conecta(u)}else{paraTudo();$('topo').hidden=$('nav').hidden=true;$('view').innerHTML=''}});
  for(const e of['online','offline'])addEventListener(e,()=>{if(base)$('sinc').textContent=navigator.onLine?'':'· sem internet, guardando no aparelho'})}
-if('serviceWorker'in navigator&&location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker?.register('sw.js');
+if('serviceWorker'in navigator&&location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
 </script></body></html>
