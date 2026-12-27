@@ -32,7 +32,7 @@ Todo domingo sai uma cópia para a pasta "Backups Financeiro". Todo dia, perto d
 
 ## Dados no Firestore
 
-- `config/base`: bancos, cartões e plano de contas. `config/agenda`: vencimentos lidos pelo Apps Script.
+- `config/base`: bancos, cartões e plano de contas. Caixinha é um banco com `guarda` (id do banco onde o dinheiro está); guardar e resgatar são lançamentos do tipo `transferencia`. `config/agenda`: vencimentos lidos pelo Apps Script.
 - `lancamentos/{id}`: um documento por lançamento, com valores em centavos. Excluir marca `apagado: true`.
 - `anexos/{id}/partes/{n}`: comprovantes divididos em partes.
 - `backups/{data}/partes/{n}`: cópia diária dos últimos 30 dias, mais o dia 1º de cada mês.
