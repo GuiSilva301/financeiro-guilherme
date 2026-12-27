@@ -18,7 +18,7 @@ Site de uma página com login e dados no Firebase. Nenhum valor ou nome pessoal 
 3. **Firestore Database**: crie o banco na edição Standard, com o ID `(default)`, local `southamerica-east1` (São Paulo) e **modo de produção**. O local não pode ser mudado depois.
 4. Na aba **Regras** do Firestore, cole o conteúdo de `firestore.rules` com o seu UID no lugar indicado e publique.
 5. Em *Configurações do projeto > Seus aplicativos*, crie um app **Web** (`</>`), sem Firebase Hosting, e copie `apiKey`, `authDomain`, `projectId` e `appId` para `config.js`.
-6. Em *Authentication > Configurações > Domínios autorizados*, adicione `guisilva301.github.io` (necessário para o login com Google).
+6. Em *Authentication > Configurações > Domínios autorizados*, adicione `guisilva301.github.io` (necessário para o login com Google). Se ativou o Google, troque `google: false` por `google: true` no `config.js`; sem isso, o botão não aparece.
 
 ### 2. GitHub Pages
 No repositório: *Settings > Pages > Deploy from a branch*, ramo `main`, pasta `/ (root)`.
